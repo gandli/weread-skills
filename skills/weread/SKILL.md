@@ -1,13 +1,13 @@
 ---
 name: weread-skills
-description: 微信读书助手 — 搜索书籍、查看书架和有声书、将 HTML 文件导入微信读书书架阅读、查询个人资料与阅读统计、查看笔记和书评、发现推荐好书和朋友在读动态
+description: 微信读书助手 — 搜索书籍、查看书架和有声书、将 HTML 或 Markdown 文件导入微信读书书架阅读、查询个人资料与阅读统计、查看笔记和书评、发现推荐好书和朋友在读动态
 metadata:
   version: 1.0.7
 ---
 
 # WeRead — 微信读书助手
 
-通过 Agent API Gateway 调用微信读书接口，提供搜索、书架、HTML 文件导入、阅读统计、笔记、书评、推荐和朋友在读等能力。
+通过 Agent API Gateway 调用微信读书接口，提供搜索、书架、HTML 和 Markdown 文件导入、阅读统计、笔记、书评、推荐和朋友在读等能力。
 
 ## 支持的能力
 
@@ -18,7 +18,7 @@ metadata:
 | 有声书/专辑信息 | 查看专辑介绍、集数和我的收听状态 | "看看这张有声书专辑的详情" | `album.md` |
 | 单书阅读明细 | 查看我对某本书的逐日阅读时长、起读和读完日期、阅读天数及笔记数 | "我哪天读了这本书、读了多久？" | `book.md` |
 | 书架管理 | 查看书架 | "看看我的书架" | `shelf.md` |
-| HTML 文件导入（`html_import`） | 仅将用户指定的 `.html` 文件导入当前用户书架 | "把附件里的 HTML 文件导入微信读书" "把旅行手记.html 放到我的书架上" | [html_import.md](html_import.md) |
+| 文件导入（`file_import`） | 将用户指定的 HTML（`.html`）或 Markdown（`.md`、`.markdown`）文件导入当前用户书架 | "把附件里的 HTML 文件导入微信读书" "把旅行手记.md 放到我的书架上" | [file_import.md](file_import.md) |
 | 用户基本信息 | 获取当前用户的昵称、头像和签名 | "我的昵称和头像是什么？" | `profile.md` |
 | 阅读统计 | 阅读时长、天数、偏好分析、阅读统计摘要 | "我这个月读了多久" "今年读了几本书" | `readdata.md` |
 | 笔记划线 | 查看个人笔记数量与内容，包括划线、想法/点评、书签数量 | "看看我在三体里的笔记" "导出我的划线" "在这本书有多少笔记" | `notes.md` |
@@ -93,7 +93,7 @@ curl -X POST "https://i.weread.qq.com/api/agent/gateway" \
 2. **参数平铺**：业务参数必须和 `api_name`、`skill_version` 放在同一层；不要包在 `params`、`data`、`body` 等对象里。只有接口文档明确声明的数组/对象字段才允许作为业务字段传入。
 3. **能力文档预检**：调用任何接口前，必须先根据「支持的能力」表阅读对应说明文件（如阅读统计先读 `readdata.md`，书架先读 `shelf.md`），确认接口参数、字段含义、单位、计数口径和工作流；禁止仅凭字段名或经验猜测含义。
 4. **字段解释优先级**：解释接口回包时，以对应说明文件中的字段说明为准；如果回包字段名和直觉含义冲突，必须服从说明文件，不得直接翻译字段名。
-5. **bookId 解析**：按书名查找已有书籍时，先调 `/store/search` 获取 bookId。导入 HTML 文件无需搜书，先按 [html_import.md](html_import.md) 校验文件，成功后使用 `/html/import` 返回的 `bookId`。
+5. **bookId 解析**：按书名查找已有书籍时，先调 `/store/search` 获取 bookId。导入文件无需搜书，按 [file_import.md](file_import.md) 校验文件并调用 `/file/import`。HTML 的 `status=0` 表示已入架，`status=3` 表示书架已有相同内容。Markdown 的 `status=1` 仅表示已提交，返回的 `bookId` 是本次上传 ID。两种格式的 `status=2` 均需检查 `errcode` 和 `errmsg`。
 6. **书架数量**：使用 `/shelf/sync` 回答“书架有多少本书/多少条目”时，必须按 `books.length + albums.length + (mp 非空 ? 1 : 0)` 计算；`albums[]` 是专辑/有声书，也属于书架里的书，详细规则见 `shelf.md`
 7. **结果展示**：列表用编号展示方便选择；搜索结果重点展示书名、作者、评分；展示接口回包信息时，字段**禁止**直接翻译，应该参考文件中的说明内容提供
 8. **上下文衔接**：对话中记住已查询的 bookId，后续操作无需用户重复提供
